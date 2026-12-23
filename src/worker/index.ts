@@ -194,24 +194,33 @@ export default {
     try {
       await initializeAccessIdentity(request, ctx);
       const url = new URL(request.url);
-            if (url.pathname === '/api/world-map' && request.method === 'GET') {
-        const mapUrl =
-          'https://jsdelivr.net' + '/gh/johan/world.geo.json@master/countries.geo.json';
-        const res = await fetch(mapUrl, {
-          cf: { cacheTtl: 604800, cacheEverything: true },
-          signal: AbortSignal.timeout(5000),
-        });
-        if (res.ok) {
-          return new Response(res.body, {
-            status: 200,
-            headers: {
-              'Content-Type': 'application/json',
-              'Cache-Control': 'public, max-age=86400',
-            },
-          });
+                  if (url.pathname === '/api/world-map' && request.method === 'GET') {
+        const urls = [
+          'https://cdn.' + 'jsdelivr.net/npm/world-atlas@2/countries-110m.json',
+          'https://raw.' + 'https://githubusercontent.com',
+        ];
+        for (const u of urls) {
+          try {
+            const res = await fetch(u, {
+              cf: { cacheTtl: 604800, cacheEverything: true },
+              signal: AbortSignal.timeout(5000),
+            });
+            if (res.ok) {
+              return new Response(res.body, {
+                status: 200,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Cache-Control': 'public, max-age=86400',
+                },
+              });
+            }
+          } catch {
+            /* 尝试下一个源 */
+          }
         }
         return Response.json({ features: [] }, { status: 502 });
       }
+
        
       if (url.pathname === '/api/servers/map-status' && request.method === 'GET') {
         const user = await getAuthenticatedUser(request, env);
