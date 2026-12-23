@@ -112,8 +112,8 @@ export function initWorldMapBackground(): void {
 
     // 情况 A：TopoJSON 格式
     if (data.type === 'Topology' && data.arcs && data.objects) {
-      const scale = data.transform?.scale ||;
-      const translate = data.transform?.translate ||;
+      const scale = data.transform?.scale || new Array(1, 1);
+const translate = data.transform?.translate || new Array(0, 0);
       const decodedArcs: number[][][] = data.arcs.map((arc: number[][]) => {
         let x = 0;
         let y = 0;
