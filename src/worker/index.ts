@@ -194,7 +194,18 @@ export default {
     try {
       await initializeAccessIdentity(request, ctx);
       const url = new URL(request.url);
-            if (url.pathname === '/api/servers/map-status' && request.method === 'GET') {
+                  if (url.pathname === '/api/world-map' && request.method === 'GET') {
+        const res = await fetch(
+          'https://jsdelivr.net',
+          { cf: { cacheTtl: 604800, cacheEverything: true } }
+        );
+        return new Response(res.body, {
+          status: res.status,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' },
+        });
+      }
+
+      if (url.pathname === '/api/servers/map-status' && request.method === 'GET') {
         const user = await getAuthenticatedUser(request, env);
         if (!user) return Response.json({ error: 'Authentication required' }, { status: 401 });
         const stub = getUserDBStub(env, await userDbRouteKey(user));
@@ -202,12 +213,14 @@ export default {
           new Request(`http://internal/internal/servers?user_id=${user.id}`, { method: 'GET' })
         );
         if (!listRes.ok) return listRes;
-        const data = await listRes.json<{
-          servers?: Array<{ id: number; name: string; host: string; port: number }>;
-        }>();
+        const raw = await listRes.json<unknown>();
+        const list = Array.isArray(raw)
+          ? raw
+          : ((raw as { servers?: Array<{ id: number; name: string; host: string; port: number }> }).servers || []);
         const { handleMapStatusRequest } = await import('./map-status');
-        return await handleMapStatusRequest(data.servers || []);
+        return await handleMapStatusRequest(list);
       }
+
 
       const asset = servePwaAsset(request, url.pathname);
       if (asset) return asset;
