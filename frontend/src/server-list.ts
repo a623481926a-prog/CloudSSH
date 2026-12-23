@@ -1,3 +1,5 @@
+import { initWorldMapBackground } from './world-map-bg';
+initWorldMapBackground();
 import {
   type CredentialKind,
   type CredentialSummary,
