@@ -91,7 +91,7 @@ export function initWorldMapBackground(): void {
     try {
       const res = await fetch('/api/servers/map-status', { cache: 'no-store' });
       if (!res.ok) return;
-      const data = await res.json<{ servers: MapNode[] }>();
+      const data = (await res.json()) as { servers: MapNode[] };
       markersLayer.innerHTML = '';
 
       for (const node of data.servers) {
