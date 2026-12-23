@@ -8,30 +8,13 @@ interface MapNode {
   online: boolean;
 }
 
-const WORLD_MAP_SVG = `
-<svg xmlns="http://w3.org" viewBox="0 0 1000 500" style="width:100%;height:100%;display:block;">
-  <defs>
-    <pattern id="map-grid" width="50" height="50" patternUnits="userSpaceOnUse">
-      <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(148, 163, 184, 0.08)" stroke-width="0.6"/>
-    </pattern>
-  </defs>
-  <rect width="1000" height="500" fill="url(#map-grid)"/>
-  <line x1="0" y1="250" x2="1000" y2="250" stroke="rgba(148, 163, 184, 0.16)" stroke-dasharray="4 4" stroke-width="0.8"/>
-  <g fill="rgba(71, 85, 105, 0.35)" stroke="rgba(148, 163, 184, 0.45)" stroke-width="0.9" stroke-linejoin="round">
-    <path d="M350,35 L415,28 L435,58 L395,92 L360,82 Z"/>
-    <path d="M75,65 L155,55 L220,62 L285,82 L315,112 L275,148 L252,188 L225,212 L205,232 L182,215 L165,178 L132,145 L95,110 Z"/>
-    <path d="M242,248 L288,242 L338,275 L358,318 L332,375 L298,438 L276,445 L268,385 L252,315 L238,272 Z"/>
-    <path d="M458,68 L515,58 L565,68 L585,95 L575,132 L542,148 L512,155 L485,152 L462,138 L452,115 L468,92 Z"/>
-    <path d="M452,102 L465,98 L468,118 L454,120 Z"/>
-    <path d="M458,168 L518,165 L562,185 L592,228 L582,282 L555,342 L525,382 L498,378 L485,315 L465,265 L445,225 Z"/>
-    <path d="M598,315 L610,312 L606,352 L594,348 Z"/>
-    <path d="M578,65 L685,55 L795,62 L895,78 L925,98 L875,125 L845,158 L818,195 L785,222 L745,232 L715,218 L688,242 L665,215 L635,205 L605,212 L578,185 L568,142 Z"/>
-    <path d="M742,248 L772,252 L778,275 L748,272 Z M788,255 L825,258 L832,282 L792,280 Z M815,222 L828,225 L826,245 L812,242 Z"/>
-    <path d="M862,135 L876,128 L882,152 L866,162 Z"/>
-    <path d="M778,308 L845,302 L882,332 L875,382 L825,392 L775,375 L768,338 Z M902,388 L918,382 L914,415 L898,412 Z"/>
-  </g>
-</svg>
-`;
+interface GeoFeature {
+  properties?: { name?: string };
+  geometry: {
+    type: 'Polygon' | 'MultiPolygon';
+    coordinates: number[][][] | number[][][][];
+  };
+}
 
 export function initWorldMapBackground(): void {
   if (document.getElementById('cloudssh-world-map-bg')) return;
@@ -47,45 +30,143 @@ export function initWorldMapBackground(): void {
     display: flex;
     align-items: center;
     justify-content: center;
+    background: radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.06) 0%, transparent 70%);
   `;
 
   const style = document.createElement('style');
   style.textContent = `
-    @keyframes map-pulse-green {
-      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.75); }
-      70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    @keyframes radar-ping-green {
+      0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
     }
-    @keyframes map-pulse-red {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
-      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    @keyframes radar-ping-red {
+      0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
     }
-    .map-marker-online {
-      background: #22c55e;
-      animation: map-pulse-green 2s infinite;
+    .map-node-dot {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid #ffffff;
+      z-index: 3;
+      cursor: pointer;
     }
-    .map-marker-offline {
-      background: #ef4444;
-      animation: map-pulse-red 2s infinite;
+    .map-node-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      pointer-events: none;
     }
+    .map-online .map-node-dot { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+    .map-online .map-node-ring { border: 1.5px solid #22c55e; animation: radar-ping-green 2s ease-out infinite; }
+    .map-offline .map-node-dot { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+    .map-offline .map-node-ring { border: 1.5px solid #ef4444; animation: radar-ping-red 2s ease-out infinite; }
   `;
   document.head.appendChild(style);
 
-  const wrapper = document.createElement('div');
-  wrapper.style.cssText = 'position: relative; width: 100vw; max-width: 1440px; aspect-ratio: 2 / 1;';
+  const stage = document.createElement('div');
+  stage.style.cssText = `
+    position: relative;
+    width: 96vw;
+    max-width: 1480px;
+    aspect-ratio: 2 / 1;
+  `;
 
-  const mapLayer = document.createElement('div');
-  mapLayer.style.cssText = 'position: absolute; inset: 0;';
-  mapLayer.innerHTML = WORLD_MAP_SVG;
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; display: block;';
 
   const markersLayer = document.createElement('div');
   markersLayer.style.cssText = 'position: absolute; inset: 0; pointer-events: auto;';
 
-  wrapper.appendChild(mapLayer);
-  wrapper.appendChild(markersLayer);
-  container.appendChild(wrapper);
+  stage.appendChild(canvas);
+  stage.appendChild(markersLayer);
+  container.appendChild(stage);
   document.body.prepend(container);
+
+  let geoFeatures: GeoFeature[] = [];
+
+  function drawMap() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.scale(dpr, dpr);
+
+    const w = rect.width;
+    const h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. 绘制细腻的经纬度网格线
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+    ctx.lineWidth = 1;
+    for (let lon = -150; lon <= 150; lon += 30) {
+      const x = ((lon + 180) / 360) * w;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const y = ((90 - lat) / 180) * h;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    // 2. 绘制高精度各国真实边界
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+    ctx.lineWidth = 0.8;
+
+    const drawRing = (ring: number[][]) => {
+      ctx.beginPath();
+      for (let i = 0; i < ring.length; i++) {
+        const [lon, lat] = ring[i];
+        // 裁掉最底部南极洲，视觉比例更舒展
+        if (lat < -60) continue;
+        const x = ((lon + 180) / 360) * w;
+        const y = ((90 - lat) / 155) * h;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    for (const f of geoFeatures) {
+      if (f.properties?.name === 'Antarctica') continue;
+      if (f.geometry.type === 'Polygon') {
+        for (const ring of f.geometry.coordinates as number[][][]) drawRing(ring);
+      } else if (f.geometry.type === 'MultiPolygon') {
+        for (const poly of f.geometry.coordinates as number[][][][]) {
+          for (const ring of poly) drawRing(ring);
+        }
+      }
+    }
+  }
+
+  async function loadGeoJson() {
+    try {
+      const res = await fetch('/api/world-map');
+      if (!res.ok) return;
+      const geo = (await res.json()) as { features?: GeoFeature[] };
+      geoFeatures = geo.features || [];
+      drawMap();
+    } catch {
+      /* ignore */
+    }
+  }
 
   async function refreshMarkers() {
     try {
@@ -97,51 +178,51 @@ export function initWorldMapBackground(): void {
       for (const node of data.servers) {
         if (node.lat === null || node.lon === null) continue;
         const leftPct = ((node.lon + 180) / 360) * 100;
-        const topPct = ((90 - node.lat) / 180) * 100;
+        const topPct = ((90 - node.lat) / 155) * 100;
+
+        const wrap = document.createElement('div');
+        wrap.className = node.online ? 'map-online' : 'map-offline';
+        wrap.style.cssText = `position: absolute; left: ${leftPct}%; top: ${topPct}%;`;
 
         const dot = document.createElement('div');
-        dot.className = node.online ? 'map-marker-online' : 'map-marker-offline';
-        dot.style.cssText = `
-          position: absolute;
-          left: ${leftPct}%;
-          top: ${topPct}%;
-          width: 10px;
-          height: 10px;
-          border-radius: 50%;
-          transform: translate(-50%, -50%);
-          cursor: pointer;
-          border: 1.5px solid #ffffff;
-          z-index: 2;
-        `;
+        dot.className = 'map-node-dot';
+
+        const ring = document.createElement('div');
+        ring.className = 'map-node-ring';
+        dot.appendChild(ring);
 
         const label = document.createElement('div');
         const locText = [node.country, node.city].filter(Boolean).join(' · ');
         const statusText = node.online ? '在线' : '离线';
-        label.textContent = `${node.name} (${locText}) · ${statusText}`;
+        label.innerHTML = `<span style="color:${node.online ? '#4ade80' : '#f87171'};font-weight:600;">●</span> ${node.name} <span style="opacity:0.75">(${locText} · ${statusText})</span>`;
         label.style.cssText = `
           position: absolute;
           bottom: 14px;
           left: 50%;
           transform: translateX(-50%);
-          background: rgba(15, 23, 42, 0.88);
-          color: #f8fafc;
+          background: rgba(15, 23, 42, 0.85);
+          backdrop-filter: blur(4px);
+          color: #f1f5f9;
           font-size: 11px;
-          line-height: 1.2;
           padding: 3px 8px;
-          border-radius: 4px;
+          border-radius: 5px;
           white-space: nowrap;
-          border: 1px solid ${node.online ? 'rgba(34, 197, 94, 0.5)' : 'rgba(239, 68, 68, 0.5)'};
+          border: 1px solid ${node.online ? 'rgba(34, 197, 94, 0.45)' : 'rgba(239, 68, 68, 0.45)'};
+          box-shadow: 0 4px 12px rgba(0,0,0,0.4);
           pointer-events: none;
         `;
 
         dot.appendChild(label);
-        markersLayer.appendChild(dot);
+        wrap.appendChild(dot);
+        markersLayer.appendChild(wrap);
       }
     } catch {
       /* ignore */
     }
   }
 
+  window.addEventListener('resize', drawMap);
+  void loadGeoJson();
   void refreshMarkers();
   setInterval(refreshMarkers, 30000);
 }
