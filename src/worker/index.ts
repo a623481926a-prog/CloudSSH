@@ -194,18 +194,7 @@ export default {
     try {
       await initializeAccessIdentity(request, ctx);
       const url = new URL(request.url);
-                  if (url.pathname === '/api/world-map' && request.method === 'GET') {
-        const res = await fetch(
-          'https://jsdelivr.net',
-          { cf: { cacheTtl: 604800, cacheEverything: true } }
-        );
-        return new Response(res.body, {
-          status: res.status,
-          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' },
-        });
-      }
-
-      if (url.pathname === '/api/servers/map-status' && request.method === 'GET') {
+                        if (url.pathname === '/api/servers/map-status' && request.method === 'GET') {
         const user = await getAuthenticatedUser(request, env);
         if (!user) return Response.json({ error: 'Authentication required' }, { status: 401 });
         const stub = getUserDBStub(env, await userDbRouteKey(user));
@@ -214,11 +203,44 @@ export default {
         );
         if (!listRes.ok) return listRes;
         const raw = await listRes.json<unknown>();
-        const list = Array.isArray(raw)
+        const list = (Array.isArray(raw)
           ? raw
-          : ((raw as { servers?: Array<{ id: number; name: string; host: string; port: number }> }).servers || []);
+          : ((raw as { servers?: Array<Record<string, unknown>> }).servers || [])) as Array<Record<string, unknown>>;
+
+        const HINT_COORDS: Record<string, { country: string; city: string; lat: number; lon: number }> = {
+          enam: { country: 'US', city: 'Virginia', lat: 39.04, lon: -77.48 },
+          wnam: { country: 'US', city: 'California', lat: 37.33, lon: -121.88 },
+          sam: { country: 'BR', city: 'São Paulo', lat: -23.55, lon: -46.63 },
+          weur: { country: 'DE', city: 'Frankfurt', lat: 50.11, lon: 8.68 },
+          eeur: { country: 'PL', city: 'Warsaw', lat: 52.22, lon: 21.01 },
+          apac: { country: 'SG', city: 'Singapore', lat: 1.35, lon: 103.81 },
+          oc: { country: 'AU', city: 'Sydney', lat: -33.86, lon: 151.20 },
+          afr: { country: 'ZA', city: 'Johannesburg', lat: -26.20, lon: 28.04 },
+          me: { country: 'AE', city: 'Dubai', lat: 25.20, lon: 55.27 },
+        };
+
         const { handleMapStatusRequest } = await import('./map-status');
-        return await handleMapStatusRequest(list);
+        const validServers = list.map((s) => ({
+          id: Number(s.id),
+          name: String(s.name || 'Server'),
+          host: String(s.host || ''),
+          port: Number(s.port || 22),
+          hint: String(s.region || s.inferred_hint || 'enam'),
+        }));
+
+        const res = await handleMapStatusRequest(validServers);
+        const data = await res.json<{ servers: Array<Record<string, unknown>> }>();
+        const enriched = data.servers.map((item, idx) => {
+          const fallback = HINT_COORDS[validServers[idx]?.hint] || HINT_COORDS.enam;
+          return {
+            ...item,
+            country: item.country && item.country !== 'Unknown' ? item.country : fallback.country,
+            city: item.city || fallback.city,
+            lat: item.lat ?? fallback.lat,
+            lon: item.lon ?? fallback.lon,
+          };
+        });
+        return Response.json({ servers: enriched });
       }
 
 
