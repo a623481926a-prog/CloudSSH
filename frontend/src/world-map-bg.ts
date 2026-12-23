@@ -31,23 +31,66 @@ export function initWorldMapBackground(): void {
     .map-online .map-node-ring { border: 1.5px solid #22c55e; animation: radar-ping 2s ease-out infinite; }
     .map-offline .map-node-dot { background: #ef4444; box-shadow: 0 0 14px #ef4444; }
     .map-offline .map-node-ring { border: 1.5px solid #ef4444; animation: radar-ping 2s ease-out infinite; }
+
+    /* 保持顶部状态栏完全原样，不改动颜色与位置 */
     #app, main, #user-space-section { background: transparent !important; }
-    #user-space-section > header, header { position: relative; z-index: 10; }
-    #user-space-section > main, #user-space-section > div:not(:first-child), main > div:has(#server-grid) { margin-top: 58vh !important; }
-    #server-grid > div, #server-grid > div *, #server-grid article, #server-grid article *, .server-card, .server-card *,
-    #server-search, #server-tag-filter, #server-sort, #add-server-btn, #credentials-btn {
-      background: transparent !important; background-color: transparent !important; backdrop-filter: none !important;
-      border-color: transparent !important; box-shadow: none !important; color: #4ade80 !important;
+    header { position: relative; z-index: 10; }
+
+    /* 服务器区域整体下移到全屏地图靠下的位置，一屏内直接展示，不遮挡北半球大陆与呼吸点 */
+    #user-space-section > main,
+    #user-space-section > div:not(:first-child),
+    main > div:has(#server-grid) {
+      margin-top: 38vh !important;
+      padding-bottom: 16px !important;
     }
-    #user-space-section h1, #user-space-section h2, #user-space-section p, #user-space-section span, #server-search::placeholder { color: #4ade80 !important; }
-    #server-grid button, #add-server-btn, #credentials-btn { border: 1px solid rgba(74, 222, 128, 0.25) !important; }
-    #server-grid button:hover { border-color: rgba(74, 222, 128, 0.7) !important; background: rgba(74, 222, 128, 0.1) !important; }
+
+    /* 服务器方块全透明 + 工整边框 + 内部绿色字体 */
+    #server-grid > div,
+    #server-grid article,
+    .server-card {
+      background: transparent !important;
+      background-color: transparent !important;
+      backdrop-filter: none !important;
+      border: 1px solid rgba(74, 222, 128, 0.5) !important;
+      border-radius: 8px !important;
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.08) !important;
+    }
+
+    #server-grid > div *,
+    #server-grid article *,
+    .server-card *,
+    #server-search,
+    #server-tag-filter,
+    #server-sort,
+    #add-server-btn,
+    #credentials-btn {
+      background: transparent !important;
+      background-color: transparent !important;
+      color: #4ade80 !important;
+    }
+
+    #server-search,
+    #server-tag-filter,
+    #server-sort,
+    #server-grid button,
+    #add-server-btn,
+    #credentials-btn {
+      border: 1px solid rgba(74, 222, 128, 0.35) !important;
+      border-radius: 6px !important;
+    }
+    #server-search::placeholder { color: rgba(74, 222, 128, 0.6) !important; }
+    #server-grid button:hover,
+    #add-server-btn:hover,
+    #credentials-btn:hover {
+      border-color: rgba(74, 222, 128, 0.85) !important;
+      background: rgba(74, 222, 128, 0.12) !important;
+    }
   `;
   document.head.appendChild(style);
 
   const container = document.createElement('div');
   container.id = 'cloudssh-world-map-bg';
-  container.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 50% 38%,rgba(14,165,233,0.08) 0%,rgba(7,11,20,0.98) 85%);';
+  container.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 50% 42%,rgba(14,165,233,0.08) 0%,rgba(7,11,20,0.98) 85%);';
 
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
