@@ -194,6 +194,21 @@ export default {
     try {
       await initializeAccessIdentity(request, ctx);
       const url = new URL(request.url);
+            if (url.pathname === '/api/servers/map-status' && request.method === 'GET') {
+        const user = await getAuthenticatedUser(request, env);
+        if (!user) return Response.json({ error: 'Authentication required' }, { status: 401 });
+        const stub = getUserDBStub(env, await userDbRouteKey(user));
+        const listRes = await stub.fetch(
+          new Request(`http://internal/internal/servers?user_id=${user.id}`, { method: 'GET' })
+        );
+        if (!listRes.ok) return listRes;
+        const data = await listRes.json<{
+          servers?: Array<{ id: number; name: string; host: string; port: number }>;
+        }>();
+        const { handleMapStatusRequest } = await import('./map-status');
+        return await handleMapStatusRequest(data.servers || []);
+      }
+
       const asset = servePwaAsset(request, url.pathname);
       if (asset) return asset;
 
