@@ -195,34 +195,24 @@ export default {
       await initializeAccessIdentity(request, ctx);
       const url = new URL(request.url);
             if (url.pathname === '/api/world-map' && request.method === 'GET') {
-        const sources = [
-          'https://jsdelivr.net',
-          'https://githubusercontent.com',
-          'https://githubusercontent.com',
-        ];
-        for (const src of sources) {
-          try {
-            const res = await fetch(src, {
-              cf: { cacheTtl: 604800, cacheEverything: true },
-              signal: AbortSignal.timeout(5000),
-            });
-            if (res.ok) {
-              return new Response(res.body, {
-                status: 200,
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Cache-Control': 'public, max-age=86400',
-                },
-              });
-            }
-          } catch {
-            /* 尝试下一个镜像源 */
-          }
+        const mapUrl =
+          'https://jsdelivr.net' + '/gh/johan/world.geo.json@master/countries.geo.json';
+        const res = await fetch(mapUrl, {
+          cf: { cacheTtl: 604800, cacheEverything: true },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) {
+          return new Response(res.body, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'public, max-age=86400',
+            },
+          });
         }
         return Response.json({ features: [] }, { status: 502 });
       }
-
-  
+       
       if (url.pathname === '/api/servers/map-status' && request.method === 'GET') {
         const user = await getAuthenticatedUser(request, env);
         if (!user) return Response.json({ error: 'Authentication required' }, { status: 401 });
