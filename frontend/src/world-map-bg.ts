@@ -17,123 +17,106 @@ interface GeoFeature {
 }
 
 export function initWorldMapBackground(): void {
-  if (document.getElementById('cloudssh-world-map-panel')) return;
+  if (document.getElementById('cloudssh-world-map-bg')) return;
 
+  // 注入全屏呼吸灯样式 + 自动把服务器方块与搜索框改为半透明毛玻璃
   const style = document.createElement('style');
   style.textContent = `
     @keyframes radar-ping-green {
       0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.95; }
-      100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
     }
     @keyframes radar-ping-red {
       0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.95; }
-      100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
     }
     .map-node-dot {
       position: absolute;
-      width: 10px;
-      height: 10px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       transform: translate(-50%, -50%);
       border: 1.5px solid #ffffff;
-      z-index: 3;
+      z-index: 5;
       cursor: pointer;
     }
     .map-node-ring {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       pointer-events: none;
     }
-    .map-online .map-node-dot { background: #22c55e; box-shadow: 0 0 12px #22c55e; }
+    .map-online .map-node-dot { background: #22c55e; box-shadow: 0 0 14px #22c55e; }
     .map-online .map-node-ring { border: 1.5px solid #22c55e; animation: radar-ping-green 2s ease-out infinite; }
-    .map-offline .map-node-dot { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    .map-offline .map-node-dot { background: #ef4444; box-shadow: 0 0 14px #ef4444; }
     .map-offline .map-node-ring { border: 1.5px solid #ef4444; animation: radar-ping-red 2s ease-out infinite; }
+
+    /* 让页面主容器透明并浮在全屏地图上方 */
+    #app, main, #user-space-section {
+      position: relative;
+      z-index: 1;
+      background: transparent !important;
+    }
+
+    /* 把服务器卡片方块、搜索框、下拉框全部变成通透的半透明毛玻璃 */
+    #server-grid > div,
+    #server-grid article,
+    .server-card,
+    #server-search,
+    #server-tag-filter,
+    #server-sort {
+      background-color: rgba(15, 23, 42, 0.28) !important;
+      backdrop-filter: blur(5px) !important;
+      -webkit-backdrop-filter: blur(5px) !important;
+      border-color: rgba(56, 189, 248, 0.25) !important;
+    }
   `;
   document.head.appendChild(style);
 
-  const panel = document.createElement('div');
-  panel.id = 'cloudssh-world-map-panel';
-  panel.style.cssText = `
-    width: 100%;
-    max-width: 1280px;
-    margin: 0 auto 24px auto;
-    border-radius: 12px;
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.85) 0%, rgba(8, 12, 20, 0.96) 100%);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
+  // 全屏铺满整个页面的世界地图底层容器
+  const container = document.createElement('div');
+  container.id = 'cloudssh-world-map-bg';
+  container.style.cssText = `
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
     overflow: hidden;
-    position: relative;
-  `;
-
-  const headerBar = document.createElement('div');
-  headerBar.style.cssText = `
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 16px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-    font-size: 12px;
-    color: #94a3b8;
-  `;
-  headerBar.innerHTML = `
-    <span style="font-weight: 600; color: #e2e8f0; letter-spacing: 0.04em;">GLOBAL NODES RADAR · 全球服务器分布</span>
-    <span id="cloudssh-map-summary">正在检测节点状态...</span>
-  `;
-
-  const stage = document.createElement('div');
-  stage.style.cssText = `
-    position: relative;
-    width: 100%;
-    height: 340px;
+    background: radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.08) 0%, rgba(7, 11, 20, 0.96) 80%);
   `;
 
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; display: block;';
 
   const markersLayer = document.createElement('div');
-  markersLayer.style.cssText = 'position: absolute; inset: 0;';
+  markersLayer.style.cssText = 'position: absolute; inset: 0; pointer-events: none;';
 
-  stage.appendChild(canvas);
-  stage.appendChild(markersLayer);
-  panel.appendChild(headerBar);
-  panel.appendChild(stage);
+  container.appendChild(canvas);
+  container.appendChild(markersLayer);
+  document.body.prepend(container);
 
   let geoFeatures: GeoFeature[] = [];
 
-  function mountPanel() {
-    const serverGrid = document.getElementById('server-grid');
-    const userSpace = document.getElementById('user-space-section');
-    if (serverGrid && serverGrid.parentElement) {
-      const container = serverGrid.parentElement;
-      container.insertBefore(panel, container.firstChild);
-    } else if (userSpace) {
-      userSpace.insertBefore(panel, userSpace.firstChild);
-    } else {
-      document.body.prepend(panel);
-    }
-    drawVectorMap();
-  }
-
-  function drawVectorMap() {
+  function drawFullScreenMap() {
     const dpr = window.devicePixelRatio || 1;
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (!w || !h) return;
+
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.scale(dpr, dpr);
-
-    const w = rect.width;
-    const h = rect.height;
     ctx.clearRect(0, 0, w, h);
 
-    // 1. 经纬度网格线
+    // 1. 全屏经纬度网格线
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
     ctx.lineWidth = 1;
     for (let lon = -150; lon <= 150; lon += 30) {
@@ -151,10 +134,10 @@ export function initWorldMapBackground(): void {
       ctx.stroke();
     }
 
-    // 2. 高清矢量陆地填充与精细国界描边
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
-    ctx.lineWidth = 0.85;
+    // 2. 高清矢量陆地与国界轮廓（铺满全屏）
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 0.9;
     ctx.lineJoin = 'round';
 
     const drawRing = (ring: number[][]) => {
@@ -201,7 +184,7 @@ export function initWorldMapBackground(): void {
       if (!res.ok) return;
       const geo = (await res.json()) as { features?: GeoFeature[] };
       geoFeatures = geo.features || [];
-      drawVectorMap();
+      drawFullScreenMap();
     } catch {
       /* ignore */
     }
@@ -214,20 +197,14 @@ export function initWorldMapBackground(): void {
       const data = (await res.json()) as { servers: MapNode[] };
       markersLayer.innerHTML = '';
 
-      let onlineCount = 0;
-      let offlineCount = 0;
-
       for (const node of data.servers) {
-        if (node.online) onlineCount++;
-        else offlineCount++;
-
         if (node.lat === null || node.lon === null) continue;
         const leftPct = ((node.lon + 180) / 360) * 100;
         const topPct = ((90 - node.lat) / 150) * 100;
 
         const wrap = document.createElement('div');
         wrap.className = node.online ? 'map-online' : 'map-offline';
-        wrap.style.cssText = `position: absolute; left: ${leftPct}%; top: ${topPct}%;`;
+        wrap.style.cssText = `position: absolute; left: ${leftPct}%; top: ${topPct}%; pointer-events: auto;`;
 
         const dot = document.createElement('div');
         dot.className = 'map-node-dot';
@@ -239,20 +216,21 @@ export function initWorldMapBackground(): void {
         const label = document.createElement('div');
         const locText = [node.country, node.city].filter(Boolean).join(' · ');
         const statusText = node.online ? '在线' : '离线';
-        label.innerHTML = `<span style="color:${node.online ? '#4ade80' : '#f87171'};font-weight:700;">●</span> ${node.name} <span style="opacity:0.8">(${locText} · ${statusText})</span>`;
+        label.innerHTML = `<span style="color:${node.online ? '#4ade80' : '#f87171'};font-weight:700;">●</span> ${node.name} <span style="opacity:0.85">(${locText} · ${statusText})</span>`;
         label.style.cssText = `
           position: absolute;
-          bottom: 14px;
+          top: 15px;
           left: 50%;
           transform: translateX(-50%);
-          background: rgba(15, 23, 42, 0.92);
+          background: rgba(15, 23, 42, 0.78);
+          backdrop-filter: blur(4px);
           color: #f8fafc;
           font-size: 11px;
           padding: 3px 8px;
           border-radius: 5px;
           white-space: nowrap;
           border: 1px solid ${node.online ? 'rgba(34, 197, 94, 0.55)' : 'rgba(239, 68, 68, 0.55)'};
-          box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+          box-shadow: 0 4px 12px rgba(0,0,0,0.4);
           pointer-events: none;
         `;
 
@@ -260,26 +238,13 @@ export function initWorldMapBackground(): void {
         wrap.appendChild(dot);
         markersLayer.appendChild(wrap);
       }
-
-      const summary = document.getElementById('cloudssh-map-summary');
-      if (summary) {
-        summary.innerHTML = `
-          <span style="color:#4ade80;margin-right:10px;">● 在线 ${onlineCount}</span>
-          <span style="color:#f87171;">● 离线 ${offlineCount}</span>
-        `;
-      }
     } catch {
       /* ignore */
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountPanel);
-  } else {
-    setTimeout(mountPanel, 100);
-  }
-
-  window.addEventListener('resize', drawVectorMap);
+  window.addEventListener('resize', drawFullScreenMap);
+  drawFullScreenMap();
   void loadGeoJson();
   void refreshMarkers();
   setInterval(refreshMarkers, 30000);
