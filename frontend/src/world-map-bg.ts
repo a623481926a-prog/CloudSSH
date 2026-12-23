@@ -40,7 +40,7 @@ export function initWorldMapBackground(): void {
     #user-space-section > main,
     #user-space-section > div:not(:first-child),
     main > div:has(#server-grid) {
-      margin-top: 38vh !important;
+      margin-top: 24vh !important;
       padding-bottom: 16px !important;
     }
 
