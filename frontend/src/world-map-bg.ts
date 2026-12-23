@@ -32,19 +32,51 @@ export function initWorldMapBackground(): void {
     .map-offline .map-node-dot { background: #ef4444; box-shadow: 0 0 14px #ef4444; }
     .map-offline .map-node-ring { border: 1.5px solid #ef4444; animation: radar-ping 2s ease-out infinite; }
 
-    /* 保持顶部状态栏完全原样，不改动颜色与位置 */
+    /* 保持顶部状态栏完全原样，不改动任何颜色与位置 */
     #app, main, #user-space-section { background: transparent !important; }
     header { position: relative; z-index: 10; }
 
-    /* 服务器区域整体下移到全屏地图靠下的位置，一屏内直接展示，不遮挡北半球大陆与呼吸点 */
+    /* 服务器列表区域适当下移一屏展示，不再加整个大外框 */
     #user-space-section > main,
     #user-space-section > div:not(:first-child),
     main > div:has(#server-grid) {
-      margin-top: 24vh !important;
+      margin-top: 22vh !important;
       padding-bottom: 16px !important;
+      background: transparent !important;
+      border: none !important;
     }
 
-    /* 服务器方块全透明 + 工整边框 + 内部绿色字体 */
+    /* 只给“服务器列表 + 管理你的服务器连接”这一小块加上和凭据库一样风格的绿色外框 */
+    #user-space-section > main div:has(> h1),
+    #user-space-section > main div:has(> h2),
+    #user-space-section > div:not(:first-child) div:has(> h1),
+    #user-space-section > div:not(:first-child) div:has(> h2),
+    main > div:has(#server-grid) div:has(> h1),
+    main > div:has(#server-grid) div:has(> h2) {
+      display: inline-block !important;
+      padding: 8px 14px !important;
+      border: 1px solid rgba(74, 222, 128, 0.45) !important;
+      border-radius: 6px !important;
+      background: transparent !important;
+    }
+
+    /* “服务器列表”和“管理你的服务器连接”文字改成科技绿 */
+    #user-space-section > main h1,
+    #user-space-section > main h2,
+    #user-space-section > main h1 + p,
+    #user-space-section > main h2 + p,
+    #user-space-section > div:not(:first-child) h1,
+    #user-space-section > div:not(:first-child) h2,
+    #user-space-section > div:not(:first-child) h1 + p,
+    #user-space-section > div:not(:first-child) h2 + p,
+    main > div:has(#server-grid) h1,
+    main > div:has(#server-grid) h2,
+    main > div:has(#server-grid) h1 + p,
+    main > div:has(#server-grid) h2 + p {
+      color: #4ade80 !important;
+    }
+
+    /* 服务器卡片方块、搜索栏、下拉框、按钮统一全透明 + 绿色边框 + 绿色字体 */
     #server-grid > div,
     #server-grid article,
     .server-card {
@@ -75,14 +107,14 @@ export function initWorldMapBackground(): void {
     #server-grid button,
     #add-server-btn,
     #credentials-btn {
-      border: 1px solid rgba(74, 222, 128, 0.35) !important;
+      border: 1px solid rgba(74, 222, 128, 0.4) !important;
       border-radius: 6px !important;
     }
-    #server-search::placeholder { color: rgba(74, 222, 128, 0.6) !important; }
+    #server-search::placeholder { color: rgba(74, 222, 128, 0.65) !important; }
     #server-grid button:hover,
     #add-server-btn:hover,
     #credentials-btn:hover {
-      border-color: rgba(74, 222, 128, 0.85) !important;
+      border-color: rgba(74, 222, 128, 0.9) !important;
       background: rgba(74, 222, 128, 0.12) !important;
     }
   `;
