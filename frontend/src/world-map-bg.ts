@@ -98,7 +98,7 @@ export function initWorldMapBackground(): void {
     #credentials-btn {
       background: transparent !important;
       background-color: transparent !important;
-      color: #4ade80 !important;
+      color: #ffffff !important;
     }
 
     #server-search,
@@ -217,7 +217,7 @@ export function initWorldMapBackground(): void {
         const label = document.createElement('div');
         const locText = [node.country, node.city].filter(Boolean).join(' · ');
         label.innerHTML = `<span style="color:${node.online ? '#4ade80' : '#f87171'};font-weight:700;">●</span> ${node.name} <span style="opacity:0.85">(${locText} · ${node.online ? '在线' : '离线'})</span>`;
-        label.style.cssText = `position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:11px;padding:3px 8px;border-radius:5px;white-space:nowrap;border:1px solid ${node.online ? 'rgba(34,197,94,0.55)' : 'rgba(239,68,68,0.55)'};`;
+        label.style.cssText = `position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.85);color:${node.online ? '#4ade80' : '#f87171'};font-weight:600;font-size:11px;padding:3px 8px;border-radius:5px;white-space:nowrap;border:1px solid ${node.online ? 'rgba(34,197,94,0.55)' : 'rgba(239,68,68,0.55)'};`;
 
         dot.appendChild(label);
         wrap.appendChild(dot);
