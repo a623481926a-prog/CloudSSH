@@ -288,11 +288,13 @@ async function refreshMarkers() {
 }
 
   void refreshMarkers();
+   const urls = [
+    'https://githubusercontent.com'
+  ];
   window.addEventListener('resize', drawFullScreenMap);
-drawFullScreenMap();
-void tryUpgradeHighResMap();
-void refreshMarkers();
-setInterval(refreshMarkers, 30000);
-
+  drawFullScreenMap();
+  void tryUpgradeHighResMap();
+  void refreshMarkers();
   setInterval(refreshMarkers, 30000);
 }
+
