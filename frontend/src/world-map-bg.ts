@@ -627,17 +627,28 @@ export function initWorldMapBackground(): void {
         lat = -33.87;
         lon = 151.21;
 
-      } else if (
-        text.includes('亚洲东南部')
-      ) {
-        lat = 1.35;
-        lon = 103.82;
+        } else if (
+   text.includes('亚洲东南部') ||
+   text.includes('亚太地区东南部') ||
+   text.includes('亚太东南部')
+  ) {
+   lat = 1.35;
+   lon = 103.82;
+  } else if (
+   text.includes('亚太地区东北部') ||
+   text.includes('亚太东北部') ||
+   text.includes('亚洲东北部')
+  ) {
+   lat = 35.68;
+   lon = 139.76;
+  } else if (
+   text.includes('亚太地区') ||
+   text.includes('亚太') ||
+   text.includes('亚洲')
+  ) {
+   lat = 22.31;
+   lon = 114.16;
 
-      } else if (
-        text.includes('亚洲')
-      ) {
-        lat = 22.31;
-        lon = 114.16;
 
       } else if (
         text.includes('美国') ||
