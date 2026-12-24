@@ -6568,3 +6568,30 @@ html[data-component-card] .server-card.server-card--expiry-auto {
     min-height: 44px;
   }
 }
+/* 1. 放宽服务器列表外层容器宽度，让 6 个方块一字排开不拥挤 */
+#user-space-section,
+#user-space-section > div {
+  max-width: 96vw !important;
+  width: 96vw !important;
+}
+
+/* 2. 电脑端：将每页的 6 个方块强制排成 1 行 6 列 */
+@media (min-width: 1200px) {
+  #server-grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* 3. 适当缩小单个方块的内边距和按钮大小，防止内容挤换行 */
+  #server-grid > div {
+    padding: 10px !important;
+    font-size: 12px !important;
+    min-width: 0 !important;
+  }
+
+  #server-grid > div button {
+    padding: 4px 5px !important;
+    font-size: 11px !important;
+  }
+}
