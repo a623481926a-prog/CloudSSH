@@ -288,5 +288,11 @@ async function refreshMarkers() {
 }
 
   void refreshMarkers();
+  window.addEventListener('resize', drawFullScreenMap);
+drawFullScreenMap();
+void tryUpgradeHighResMap();
+void refreshMarkers();
+setInterval(refreshMarkers, 30000);
+
   setInterval(refreshMarkers, 30000);
 }
