@@ -73,7 +73,7 @@ export function initWorldMapBackground(): void {
     main > div:has(#server-grid) h2,
     main > div:has(#server-grid) h1 + p,
     main > div:has(#server-grid) h2 + p {
-      color: #4ade80 !important;
+      color: #ffffff !important;
     }
 
     /* 服务器卡片方块、搜索栏、下拉框、按钮统一全透明 + 绿色边框 + 绿色字体 */
@@ -110,7 +110,7 @@ export function initWorldMapBackground(): void {
       border: 1px solid rgba(74, 222, 128, 0.4) !important;
       border-radius: 6px !important;
     }
-    #server-search::placeholder { color: rgba(74, 222, 128, 0.65) !important; }
+    #server-search::placeholder { color: rgba(255, 255, 255, 0.75) !important; }
     #server-grid button:hover,
     #add-server-btn:hover,
     #credentials-btn:hover {
