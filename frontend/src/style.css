@@ -6674,3 +6674,18 @@ main,
 #server-drawer-toggle.is-open #server-drawer-arrow {
   transform: rotate(180deg) !important;
 }
+/* === 1. 服务器方块内部文字统一改为白色 === */
+#server-grid > div,
+#server-grid > div h3,
+#server-grid > div span,
+#server-grid > div p,
+#server-grid > div div,
+#server-grid > div code,
+#server-grid > div button {
+  color: #ffffff !important;
+}
+
+/* 保留方块内部标签和输入框的清晰度，避免纯白背景看不清 */
+#server-grid > div [class*="bg-"] {
+  color: #ffffff !important;
+}
