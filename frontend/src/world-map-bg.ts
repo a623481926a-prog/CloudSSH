@@ -246,6 +246,47 @@ async function refreshMarkers() {
 
   window.addEventListener('resize', drawFullScreenMap);
   drawFullScreenMap();
+  async function tryUpgradeHighResMap(): Promise<void> {
+  const urls = [
+    'https://githubusercontent.com',
+    'https://jsdelivr.net',
+  ];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const geo = await res.json();
+      if (!geo || !Array.isArray(geo.features)) continue;
+
+      const parsedPolygons: number[][][] = [];
+      for (const feature of geo.features) {
+        const geom = feature?.geometry;
+        if (!geom) continue;
+        if (geom.type === 'Polygon') {
+          for (const ring of geom.coordinates) {
+            parsedPolygons.push(ring);
+          }
+        } else if (geom.type === 'MultiPolygon') {
+          for (const polygon of geom.coordinates) {
+            for (const ring of polygon) {
+              parsedPolygons.push(ring);
+            }
+          }
+        }
+      }
+
+      if (parsedPolygons.length > 0) {
+        activePolygons = parsedPolygons;
+        drawFullScreenMap();
+        return;
+      }
+    } catch {
+      // 当前源失败则自动尝试下一个备用 CDN
+    }
+  }
+}
+
   void refreshMarkers();
   setInterval(refreshMarkers, 30000);
 }
