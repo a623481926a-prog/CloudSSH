@@ -6604,48 +6604,58 @@ main,
     font-size: 12px !important;
   }
 }
-/* === 底部抽屉收纳与平滑弹出样式（修复小箭头显示） === */
+/* === 底部抽屉收纳与平滑弹出样式（全透明背景 + 底部固定双向箭头） === */
 #user-space-section {
   position: fixed !important;
   bottom: 0 !important;
   left: 50% !important;
-  transform: translate(-50%, calc(100% - 48px)) !important; /* 默认露出来48px高度的箭头栏 */
-  z-index: 9999 !important; /* 保证在最顶层不被遮挡 */
-  background: rgba(10, 18, 28, 0.92) !important;
-  backdrop-filter: blur(12px) !important;
-  border-top: 1px solid rgba(45, 212, 191, 0.45) !important;
-  border-radius: 16px 16px 0 0 !important;
-  padding: 0 20px 20px !important;
+  transform: translate(-50%, 100%) !important; /* 默认完全收起在屏幕底部下方 */
+  z-index: 9990 !important;
+  background: transparent !important; /* 弹出后背景完全透明 */
+  backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 20px 56px !important; /* 底部留出 56px 给固定小箭头按钮，不遮挡分页栏 */
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.7) !important;
-  min-height: 48px !important;
-  overflow: visible !important;
+  max-height: 85vh !important;
+  overflow-y: auto !important;
 }
 
-/* 展开状态：从底部完整弹出来 */
+/* 确保内部所有嵌套容器背景也全透明，完整透出世界地图 */
+#user-space-section > *,
+#user-space-section > * > * {
+  background: transparent !important;
+}
+
+/* 展开状态：从底部平滑弹出来 */
 #user-space-section.drawer-open {
   transform: translate(-50%, 0) !important;
 }
 
-/* 底部小箭头切换按钮栏（居中胶囊按钮样式，更醒目） */
+/* 永远固定在屏幕最底部正中央的小箭头胶囊按钮 */
 #server-drawer-toggle {
-  width: 220px !important;
-  height: 48px !important;
-  margin: 0 auto !important;
+  position: fixed !important;
+  bottom: 10px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 9999 !important;
+  width: 170px !important;
+  height: 36px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 8px !important;
   cursor: pointer !important;
   color: #5eead4 !important;
-  font-size: 14px !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
   letter-spacing: 0.08em !important;
   user-select: none !important;
-  background: rgba(20, 184, 166, 0.12) !important;
-  border-radius: 12px 12px 0 0 !important;
-  border: 1px solid rgba(45, 212, 191, 0.3) !important;
-  border-bottom: none !important;
+  background: rgba(10, 18, 28, 0.75) !important;
+  backdrop-filter: blur(8px) !important;
+  border-radius: 9999px !important;
+  border: 1px solid rgba(45, 212, 191, 0.45) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
 }
 
 #server-drawer-toggle:hover {
@@ -6653,13 +6663,14 @@ main,
   color: #ffffff !important;
 }
 
-/* 小箭头图标旋转动画 */
+/* 默认收回状态：箭头朝上 ▲ */
 #server-drawer-arrow {
   display: inline-block !important;
   transition: transform 0.3s ease !important;
-  font-size: 14px !important;
+  font-size: 12px !important;
 }
 
-#user-space-section.drawer-open #server-drawer-arrow {
+/* 弹出展开状态：箭头旋转 180° 朝下 ▼ */
+#server-drawer-toggle.is-open #server-drawer-arrow {
   transform: rotate(180deg) !important;
 }
