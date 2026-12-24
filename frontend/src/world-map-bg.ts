@@ -180,51 +180,67 @@ export function initWorldMapBackground(): void {
     }
   }
 
-  async function tryUpgradeHighResMap() {
-    try {
-      const url = 'https://fastly.' + 'jsdelivr.net/gh/apache/echarts-website@asf-site/examples/data/asset/geo/world.json';
-      const res = await fetch(url);
-      if (!res.ok) return;
-      const geo = (await res.json()) as { features?: Array<{ properties?: { name?: string }; geometry?: { type: string; coordinates: any } }> };
-      const parsed: number[][][] = [];
-      for (const f of geo.features || []) {
-        if (f.properties?.name === 'Antarctica') continue;
-        if (f.geometry?.type === 'Polygon') parsed.push(...f.geometry.coordinates);
-        else if (f.geometry?.type === 'MultiPolygon') f.geometry.coordinates.forEach((p: any) => parsed.push(...p));
-      }
-      if (parsed.length > 20) { activePolygons = parsed; drawFullScreenMap(); }
-    } catch { /* ignore */ }
+  function resolveCoords(node: MapNode, index: number): { lat: number; lon: number } | null {
+  let lat = node.lat;
+  let lon = node.lon;
+
+  // 如果后端没识别出坐标，根据服务器名称或地区标签自动匹配经纬度（具体分区排在前面）
+  if (lat === null || lon === null) {
+    const text = `${node.name} ${node.country} ${node.city}`;
+    if (text.includes('亚洲东北部')) {
+      lat = 35.68; lon = 139.69; // 东京/首尔一带
+    } else if (text.includes('亚洲东南部')) {
+      lat = 1.35; lon = 103.81;  // 新加坡一带
+    } else if (text.includes('亚洲')) {
+      lat = 22.31; lon = 114.16; // 香港/东亚中心一带
+    } else if (text.includes('美国') || text.includes('北美')) {
+      lat = 37.38; lon = -122.08; // 美西硅谷一带
+    } else if (text.includes('欧洲')) {
+      lat = 50.11; lon = 8.68;   // 法兰克福一带
+    }
   }
 
-  async function refreshMarkers() {
-    try {
-      const res = await fetch('/api/servers/map-status', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = (await res.json()) as { servers: MapNode[] };
-      markersLayer.innerHTML = '';
-      for (const node of data.servers) {
-        if (node.lat === null || node.lon === null) continue;
-        const wrap = document.createElement('div');
-        wrap.className = node.online ? 'map-online' : 'map-offline';
-        wrap.style.cssText = `position:absolute;left:${((node.lon + 180) / 360) * 100}%;top:${((90 - node.lat) / 150) * 100}%;`;
+  if (lat === null || lon === null) return null;
 
-        const dot = document.createElement('div');
-        dot.className = 'map-node-dot';
-        const ring = document.createElement('div');
-        ring.className = 'map-node-ring';
-        dot.appendChild(ring);
+  // 给每台服务器加一点点固定偏移，防止同地区多台服务器重叠在一起
+  const offsetLat = ((index % 3) - 1) * 1.2;
+  const offsetLon = (((index + 1) % 3) - 1) * 1.5;
+  return { lat: lat + offsetLat, lon: lon + offsetLon };
+}
 
-        const label = document.createElement('div');
-        const locText = [node.country, node.city].filter(Boolean).join(' · ');
-        label.innerHTML = `<span style="color:${node.online ? '#4ade80' : '#f87171'};font-weight:700;">●</span> ${node.name} <span style="opacity:0.85">(${locText} · ${node.online ? '在线' : '离线'})</span>`;
-        label.style.cssText = `position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.85);color:${node.online ? '#4ade80' : '#f87171'};font-weight:600;font-size:11px;padding:3px 8px;border-radius:5px;white-space:nowrap;border:1px solid ${node.online ? 'rgba(34,197,94,0.55)' : 'rgba(239,68,68,0.55)'};`;
+async function refreshMarkers() {
+  try {
+    const res = await fetch('/api/servers/map-status', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = (await res.json()) as { servers: MapNode[] };
+    markersLayer.innerHTML = '';
 
-        dot.appendChild(label);
-        wrap.appendChild(dot);
-        markersLayer.appendChild(wrap);
-      }
-    } catch { /* ignore */ }
-  }
+    data.servers.forEach((node, index) => {
+      const coords = resolveCoords(node, index);
+      if (!coords) return;
+
+      const wrap = document.createElement('div');
+      wrap.className = node.online ? 'map-online' : 'map-offline';
+      wrap.style.cssText = `position:absolute;left:${((coords.lon + 180) / 360) * 100}%;top:${((90 - coords.lat) / 150) * 100}%;`;
+
+      const dot = document.createElement('div');
+      dot.className = 'map-node-dot';
+
+      const ring = document.createElement('div');
+      ring.className = 'map-node-ring';
+      dot.appendChild(ring);
+
+      const label = document.createElement('div');
+      const locText = [node.country, node.city].filter(Boolean).join(' · ');
+      label.innerHTML = `<span style="color:${node.online ? '#4ade80' : '#f87171'};font-weight:700;">● </span> ${node.name} <span style="opacity:0.85">(${locText ? locText + ' · ' : ''}${node.online ? '在线' : '离线'})</span>`;
+      label.style.cssText = `position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.85);color:${node.online ? '#4ade80' : '#f87171'};font-weight:600;font-size:11px;padding:3px 8px;border-radius:5px;white-space:nowrap;border:1px solid ${node.online ? 'rgba(34,197,94,0.55)' : 'rgba(239,68,68,0.55)'};`;
+
+      dot.appendChild(label);
+      wrap.appendChild(dot);
+      markersLayer.appendChild(wrap);
+    });
+  } catch { /* ignore */ }
+}
 
   window.addEventListener('resize', drawFullScreenMap);
   drawFullScreenMap();
