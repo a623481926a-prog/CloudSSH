@@ -437,19 +437,18 @@ export class ServerList {
   // ==================== 事件绑定 ====================
 
   private bindEvents(): void {
-        // 注入底部小箭头抽屉控制条
-    const userSection = document.getElementById('user-space-section');
-    if (userSection && !document.getElementById('server-drawer-toggle')) {
-      const toggleBar = document.createElement('div');
-      toggleBar.id = 'server-drawer-toggle';
-      toggleBar.innerHTML = `<span id="server-drawer-arrow">▲</span><span>服务器列表</span>`;
-      userSection.prepend(toggleBar);
-
-      toggleBar.addEventListener('click', () => {
-        userSection.classList.toggle('drawer-open');
+           const sectionEl = document.getElementById('user-space-section');
+    if (sectionEl && !document.getElementById('server-drawer-toggle')) {
+      const btn = document.createElement('div');
+      btn.id = 'server-drawer-toggle';
+      btn.innerHTML = '<span id="server-drawer-arrow">▲</span><span>服务器列表</span>';
+      document.body.appendChild(btn);
+      btn.addEventListener('click', () => {
+        const opened = sectionEl.classList.toggle('drawer-open');
+        const icon = document.getElementById('server-drawer-arrow');
+        if (icon) icon.textContent = opened ? '▼' : '▲';
       });
     }
-
     const events = { signal: this.modalEvents.signal };
     if (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(display-mode: standalone)').matches ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true) {
