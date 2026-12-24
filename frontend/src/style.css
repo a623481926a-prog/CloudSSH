@@ -6568,30 +6568,39 @@ html[data-component-card] .server-card.server-card--expiry-auto {
     min-height: 44px;
   }
 }
-/* 1. 放宽服务器列表外层容器宽度，让 6 个方块一字排开不拥挤 */
+/* 1. 解除所有外层包裹容器的宽度限制，让列表区域横跨全屏 */
+#app,
+main,
 #user-space-section,
-#user-space-section > div {
-  max-width: 96vw !important;
-  width: 96vw !important;
+#user-space-section > *,
+#user-space-section > * > *,
+.max-w-4xl,
+.max-w-5xl,
+.max-w-6xl,
+.max-w-7xl,
+.container {
+  max-width: 98vw !important;
+  width: 100% !important;
 }
 
-/* 2. 电脑端：将每页的 6 个方块强制排成 1 行 6 列 */
+/* 2. 电脑端：6 个服务器方块平分整个屏幕宽度，恢复正常饱满比例 */
 @media (min-width: 1200px) {
   #server-grid {
     display: grid !important;
     grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-    gap: 10px !important;
+    gap: 14px !important;
+    width: 100% !important;
   }
 
-  /* 3. 适当缩小单个方块的内边距和按钮大小，防止内容挤换行 */
+  /* 恢复方块正常的内边距和按钮横向排列 */
   #server-grid > div {
-    padding: 10px !important;
-    font-size: 12px !important;
+    padding: 14px !important;
     min-width: 0 !important;
   }
 
   #server-grid > div button {
-    padding: 4px 5px !important;
-    font-size: 11px !important;
+    white-space: nowrap !important;
+    padding: 5px 8px !important;
+    font-size: 12px !important;
   }
 }
